@@ -6,7 +6,10 @@ since r29000;
 //      a share of your max HP that grows as its turns run down (1% with 10 left, 81% with 6, 290% with 3).
 //      Shrugging can't remove it; a chamois from The Bucket by the tube can. autoslime works out the next hit
 //      before every fight and wipes the slime off when it would take more than 80% of your HP, and once more
-//      at the end of the run so it doesn't follow you into other fights.
+//      at the end of the run so it doesn't follow you into other fights. The first fight on a fresh coat (after a
+//      wipe, or with none) is at no more than +autoslime_lowML (default 100) ML: that meets the weakest slime, which
+//      always puts a chamois back and coats you for 10 turns (11 at +0), so the hits stay small for longer. The
+//      fights after it go back up to autoslime_maxML (the two-outfit cycle of SoftwareGuy's SlimeTubeSG.ash).
 //   2. Slime resistance: wears the gear with the most of it (and the HP to take the hits) for each fight.
 //   3. Engulfed!: tickles the uvula (once a player per instance; KoLmafia labels it "+1 rusty -> slime-covered
 //      item conversion") and never squeezes the gall bladder (that raises the tube's ML for everyone).
@@ -281,10 +284,12 @@ item sl_rustyToConvert()
 // puts one back. Damage keeps it that way: without it, two rave whistles (+10 ML each, a Moxie ranged weapon) replaced
 // a Seal Clubber's legendary club, and Furious Wallop fell from about 370 damage to 100. "effective" keeps to a
 // weapon your class hits with (melee for Muscle, ranged for Moxie), and the damage term picks the strong one.
-void sl_wearGear(item rusty)
+// low: the fight on a fresh coat, with +ML only up to autoslime_lowML.
+void sl_wearGear(item rusty, boolean low)
 {
 	string damage = my_primestat() == $stat[Mysticality] ? "1 spell damage" : "1 weapon damage, +effective";
-	string spec = sl_setting("maximize", "100 slime resistance, 5 ml " + sl_setting("maxML", "200") + " max, " + damage
+	string cap = low ? sl_setting("lowML", "100") : sl_setting("maxML", "200");
+	string spec = sl_setting("maximize", "100 slime resistance, 5 ml " + cap + " max, " + damage
 		+ ", 0.3 mainstat, 0.1 hp");
 	if(rusty != $item[none])
 	{
@@ -355,6 +360,20 @@ void sl_mlBuffs()
 }
 
 
+// The fight on a fresh coat: Ur-Kel's Aria of Annoyance comes off if you're still over autoslime_lowML with the
+// low-ML gear on (shrugging a song is free; sl_mlBuffs casts it again for the fights after). Other +ML effects stay.
+void sl_lowerMl()
+{
+	int cap = sl_setting("lowML", "100").to_int();
+	if(numeric_modifier("Monster Level") > cap && have_effect($effect[Ur-Kel's Aria of Annoyance]) > 0)
+	{
+		cli_execute("uneffect Ur-Kel's Aria of Annoyance");
+	}
+	int ml = numeric_modifier("Monster Level").to_int();
+	sl_info("Fresh coat of slime: this fight is at +" + ml + " ML" + (ml > cap ? ", still over autoslime_lowML (" + cap
+		+ ") from effects autoslime doesn't remove, so a shorter coat and maybe no chamois back." : " for a long coat and a chamois back."));
+}
+
 // ---------------------------------------------------------------- status
 
 void sl_status()
@@ -383,7 +402,8 @@ void sl_status()
 			+ " against your " + my_maxhp() + " max HP" + (sl_tooMuch(next) ? ": too much, so autoslime wipes it off with a chamois first." : "."));
 	}
 	sl_info("Slime resistance worn now: " + numeric_modifier("Slime Resistance").to_int() + " (" + elemental_resistance($element[slime]).to_int()
-		+ "% off each hit). Monster level: +" + numeric_modifier("Monster Level").to_int() + " (autoslime aims for up to +" + sl_setting("maxML", "200") + ").");
+		+ "% off each hit). Monster level: +" + numeric_modifier("Monster Level").to_int() + " (autoslime aims for up to +" + sl_setting("maxML", "200")
+		+ ", and at most +" + sl_setting("lowML", "100") + " on a fresh coat).");
 	string[int] gear;
 	foreach it in $items[chamoisole, crown-shaped beanie, poodle skirt, hopping socks, letterman's jacket,
 		slime-covered compass, slime-covered greaves, slime-covered helmet, slime-covered lantern, slime-covered necklace]
@@ -528,8 +548,17 @@ boolean sl_turn()
 	}
 	item slimed = rusty == $item[none] ? $item[none] : sl_slimeVersions()[rusty];
 	int before = slimed == $item[none] ? 0 : sl_owned(slimed);
-	sl_wearGear(rusty);
-	sl_mlBuffs();
+	//a fresh coat (none yet, or wiped): this fight is the low-ML one
+	boolean low = have_effect($effect[Coated in Slime]) == 0;
+	sl_wearGear(rusty, low);
+	if(low)
+	{
+		sl_lowerMl();
+	}
+	else
+	{
+		sl_mlBuffs();
+	}
 	if(rusty != $item[none] && equipped_amount(rusty) == 0)
 	{
 		sl_warn("Couldn't put on " + rusty + "; fighting without it.");
@@ -542,6 +571,8 @@ boolean sl_turn()
 			sl_info("Coated in Slime would hit for about " + next + " against your " + my_maxhp() + " max HP, and it couldn't be wiped off. Stopping.");
 			return false;
 		}
+		sl_wearGear(rusty, true);
+		sl_lowerMl();
 		next = sl_nextHit();
 	}
 	if(have_effect($effect[Beaten Up]) > 0)
