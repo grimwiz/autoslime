@@ -1,5 +1,7 @@
 script "autoslime.ash";
 since r29000;
+// helpers shared with autokol and the other auto scripts (autokol's repo), such as the hoverboard's daily count
+import <autokol/autokol_common.ash>
 
 // autoslime: spends turns in your clan's Slime Tube the way a good clanmate would.
 //   1. Coated in Slime: the tube's debuff hits you at the start of every fight, in the tube or anywhere else, for
@@ -299,7 +301,7 @@ void sl_wearGear(item rusty, boolean low)
 		}
 		spec += ", +equip " + rusty;
 	}
-	maximize(spec, false);
+	maximize(autokol_hoverboardGear(spec), false);
 }
 
 // Accordion Thief songs you can hold at once, and how many you have now
@@ -658,6 +660,7 @@ boolean sl_turn()
 	}
 
 	int turnsBefore = my_turncount();
+	autokol_hoverboardCount();
 	sl_convertRusty = equipped_amount(rusty) > 0 ? rusty : $item[none];
 	boolean ok = adv1($location[The Slime Tube], -1, sl_convertRusty == $item[none] ? "" : "sl_convertFilter");
 	sl_convertRusty = $item[none];
