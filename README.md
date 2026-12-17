@@ -10,7 +10,7 @@ autoslime 10        the same, at most 10 turns
 autoslime status    show the tube, your tickle, the debuff and your slime gear, without adventuring
 ```
 
-Install with `git checkout https://github.com/grimwiz/autoslime.git`.
+Install with `git checkout https://github.com/grimwiz/autoslime.git`. It imports helpers shared with [autokol](https://github.com/grimwiz/autokol), which `dependencies.txt` installs with it.
 
 ## Coated in Slime
 
