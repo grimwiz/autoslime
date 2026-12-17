@@ -379,11 +379,12 @@ string sl_convertFilter(int round, monster enemy, string text)
 	{
 		return "";
 	}
-	if(round >= sl_setting("convertRounds", "15").to_int() || my_hp() < my_maxhp() / 3 || item_amount($item[seal tooth]) == 0)
+	item tooth = autokol_stallItem();
+	if(round >= sl_setting("convertRounds", "15").to_int() || my_hp() < my_maxhp() / 3 || tooth == $item[none])
 	{
 		return "";
 	}
-	return have_skill($skill[Ambidextrous Funkslinging]) ? "item seal tooth, none" : "item seal tooth";
+	return "item " + tooth + (have_skill($skill[Ambidextrous Funkslinging]) ? ", none" : "");
 }
 
 // the shared diet (autokol_diet.ash), with Fishy off: the Slime Tube is on land
@@ -439,9 +440,9 @@ boolean sl_turn()
 	}
 	item rusty = log.myTickle && !get_property("autoslime_converted").to_boolean()
 		&& sl_convertFights < sl_setting("convertFights", "5").to_int() ? sl_rustyToConvert() : $item[none];
-	if(rusty != $item[none] && item_amount($item[seal tooth]) == 0 && !retrieve_item(1, $item[seal tooth]))
+	if(rusty != $item[none] && autokol_getStallItem() == $item[none])
 	{
-		sl_warn("No seal tooth (it keeps the slime attacking without killing it), so no conversion this run.");
+		sl_warn("No seal tooth or spices (they keep the slime attacking without killing it), so no conversion this run.");
 		sl_convertFights = 999;
 		rusty = $item[none];
 	}
