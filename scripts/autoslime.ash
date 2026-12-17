@@ -592,6 +592,10 @@ void sl_run(int maxTurns)
 	int stuck = 0;
 	while(maxTurns < 0 || my_turncount() - start < maxTurns)
 	{
+		if(autokol_overdrunk("autoslime"))
+		{
+			break;
+		}
 		if(my_adventures() == 0)
 		{
 			sl_diet();	//eat and drink rather than stop (the diet shared by every auto script)
