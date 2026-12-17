@@ -168,43 +168,16 @@ void sl_bucketEvidence(int count)
 	set_property("autoslime_bucketAt", count + "," + kills);
 }
 
-// The Bucket by the tube: a chamois wipes the debuff off (KoLmafia can't shrug it), free. It's shared by the clan,
-// so autoslime leaves the last autoslime_bucketReserve (default 200) for others; the count left is shown after each
-// wipe and remembered for the day in _autoslime_bucketLeft. On 2026-10-30 it went 1,717 -> 1,721 across 5 kills and 1 wipe, so
-// it looks like slime kills put chamois back.
+// The Bucket by the tube (autokol_wipeSlime: keeps autoslime_bucketReserve for the clan), then this script's evidence
+// of how slime kills refill it
 boolean sl_chamois()
 {
-	if(have_effect($effect[Coated in Slime]) == 0)
+	boolean ok = autokol_wipeSlime("autoslime");
+	if(ok && autokol_bucketLeft >= 0)
 	{
-		return true;
+		sl_bucketEvidence(autokol_bucketLeft);
 	}
-	string known = get_property("_autoslime_bucketLeft");
-	int reserve = sl_setting("bucketReserve", "200").to_int();
-	if(known != "" && known.to_int() <= reserve)
-	{
-		sl_warn("The bucket had only " + known + " chamois last time; leaving them for the clan (autoslime_bucketReserve = " + reserve + ").");
-		return false;
-	}
-	int turnsBefore = my_turncount();
-	string page = visit_url("clan_slimetube.php?action=chamois");
-	matcher left = create_matcher("There (?:are|is) ([\\d,]+) chamoi", page);
-	boolean counted = left.find();
-	if(counted)
-	{
-		set_property("_autoslime_bucketLeft", left.group(1).to_int().to_string());
-	}
-	if(have_effect($effect[Coated in Slime]) > 0)
-	{
-		sl_warn("The chamois didn't wipe off the slime.");
-		return false;
-	}
-	sl_info("Wiped off the slime with a chamois" + (counted ? " (" + left.group(1) + " left in the bucket)" : "")
-		+ (my_turncount() > turnsBefore ? "; it took a turn." : "."));
-	if(counted)
-	{
-		sl_bucketEvidence(left.group(1).to_int());
-	}
-	return true;
+	return ok;
 }
 
 // ---------------------------------------------------------------- slime gear and rusty items
@@ -392,51 +365,10 @@ void sl_status()
 
 // ---------------------------------------------------------------- adventuring
 
-// The Ode to Booze from a buffbot, for characters without the skill, as VeracityMeatFarm does: Buffy (free), then
-// Testudinata (1 Meat), then Noblesse Oblige (15 Meat), up to 2 minutes each. Only out of Ronin and Hardcore
-// (can_interact): until then KoL refuses buffs from other players. If none answers, no more asking today.
-record sl_buffbot
-{
-	string name;
-	string command;
-};
-
-sl_buffbot[int] SL_ODE_BOTS = {
-	1 : new sl_buffbot("Buffy", "send to buffy || The Ode to Booze"),
-	2 : new sl_buffbot("Testudinata", "csend 1 meat to Testudinata"),
-	3 : new sl_buffbot("Noblesse Oblige", "csend 15 meat to Noblesse Oblige")
-};
-
+// The Ode to Booze from a buffbot (autokol_common.ash's, without shrugging a song; autoslime_buffbotOde = false turns it off)
 boolean sl_buffbotOde()
 {
-	if(have_skill($skill[The Ode to Booze]) || !can_interact() || !sl_setting("buffbotOde", "true").to_boolean()
-		|| get_property("_autoslime_buffbotOdeFailed").to_boolean())
-	{
-		return false;
-	}
-	foreach i, bot in SL_ODE_BOTS
-	{
-		if(!is_online(bot.name))
-		{
-			sl_info(bot.name + " is not online.");
-			continue;
-		}
-		sl_info("Asking " + bot.name + " for The Ode to Booze.");
-		cli_execute(bot.command);
-		for w from 1 to 12
-		{
-			waitq(10);
-			refresh_status();
-			if(have_effect($effect[Ode to Booze]) > 0)
-			{
-				return true;
-			}
-		}
-		sl_info("No answer from " + bot.name + " in 2 minutes.");
-	}
-	sl_warn("No buffbot gave The Ode to Booze; drinking without it for the rest of today.");
-	set_property("_autoslime_buffbotOdeFailed", "true");
-	return false;
+	return sl_setting("buffbotOde", "true").to_boolean() && autokol_buffbotOde("autoslime", 1, false);
 }
 
 // The tube's own food and drink are mediocre (2-3 adventures each), so they're only for their buffs: one slimy
@@ -695,6 +627,11 @@ void main(string... args)
 		return;
 	}
 	int turns = words[0] == "" ? -1 : words[0].to_int();
+	if(autokol_clanAreaClosed($location[The Slime Tube]))
+	{
+		sl_warn("You're not in a clan, so there's no Slime Tube to play.");
+		return;
+	}
 	try
 	{
 		autokol_override("choiceAdventure326", "0");	//Mother Slime: stop, never fight her
