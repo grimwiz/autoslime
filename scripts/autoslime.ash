@@ -44,11 +44,6 @@ string sl_setting(string name, string fallback) { return autokol_setting("autosl
 
 
 
-int sl_owned(item it)
-{
-	return item_amount(it) + closet_amount(it) + storage_amount(it) + display_amount(it) + equipped_amount(it);
-}
-
 // ---------------------------------------------------------------- the tube and its raid log
 
 // the picture on clan_slimetube.php: 0-9 as the tube fills up, 10 when Mother Slime is waiting, -1 if closed
@@ -245,7 +240,7 @@ item sl_rustyToConvert()
 	foreach i, rusty in sl_rustyOrder()
 	{
 		item slimed = versions[rusty];
-		if(item_amount(rusty) + closet_amount(rusty) + equipped_amount(rusty) > 0 && can_equip(rusty) && sl_owned(slimed) == 0)
+		if(item_amount(rusty) + closet_amount(rusty) + equipped_amount(rusty) > 0 && can_equip(rusty) && autokol_heldAnywhere(slimed, true) == 0)
 		{
 			return rusty;
 		}
@@ -278,24 +273,6 @@ void sl_wearGear(item rusty, boolean low)
 }
 
 // Accordion Thief songs you can hold at once, and how many you have now
-int sl_songLimit()
-{
-	return (boolean_modifier("Four Songs") ? 4 : 3) + numeric_modifier("Additional Song").to_int();
-}
-
-int sl_songs()
-{
-	int songs = 0;
-	foreach eff in my_effects()
-	{
-		if(eff.to_skill().song)
-		{
-			songs += 1;
-		}
-	}
-	return songs;
-}
-
 // Free +ML from buff skills you know (the maximizer finds them; potions and gear are left out), cast while you're
 // under autoslime_maxML. Accordion Thief songs only when one song slot stays free for The Ode to Booze, which
 // autosea diet wants when it drinks.
@@ -306,7 +283,7 @@ void sl_mlBuffs()
 	{
 		return;
 	}
-	int songLimit = sl_songLimit();
+	int songLimit = autokol_songLimit();
 	foreach i, boost in maximize("ml " + cap + " max", 0, 0, true, false)
 	{
 		skill sk = boost.skill;
@@ -316,7 +293,7 @@ void sl_mlBuffs()
 		}
 		if(sk.song)
 		{
-			int songs = sl_songs();
+			int songs = autokol_songs();
 			int keep = have_skill($skill[The Ode to Booze]) && have_effect($effect[Ode to Booze]) == 0 ? 1 : 0;
 			if(songs + keep >= songLimit)
 			{
@@ -383,7 +360,7 @@ void sl_status()
 	foreach it in $items[chamoisole, crown-shaped beanie, poodle skirt, hopping socks, letterman's jacket,
 		slime-covered compass, slime-covered greaves, slime-covered helmet, slime-covered lantern, slime-covered necklace]
 	{
-		if(sl_owned(it) > 0)
+		if(autokol_heldAnywhere(it, true) > 0)
 		{
 			gear[count(gear)] = it + (can_equip(it) ? "" : " (stats too low to wear)");
 		}
@@ -481,7 +458,7 @@ void sl_slimeBuffs()
 	if(have_effect($effect[Bilious]) == 0 && item_amount($item[slimy fermented bile bladder]) > 0 && inebriety_limit() > my_inebriety())
 	{
 		//The Ode to Booze if a song slot is free (it's +1 adventure, and lasts for the diet's drinks later)
-		if(have_skill($skill[The Ode to Booze]) && have_effect($effect[Ode to Booze]) == 0 && sl_songs() < sl_songLimit())
+		if(have_skill($skill[The Ode to Booze]) && have_effect($effect[Ode to Booze]) == 0 && autokol_songs() < autokol_songLimit())
 		{
 			if(my_mp() < mp_cost($skill[The Ode to Booze]))
 			{
@@ -492,7 +469,7 @@ void sl_slimeBuffs()
 				use_skill(1, $skill[The Ode to Booze]);
 			}
 		}
-		else if(!have_skill($skill[The Ode to Booze]) && have_effect($effect[Ode to Booze]) == 0 && sl_songs() < sl_songLimit())
+		else if(!have_skill($skill[The Ode to Booze]) && have_effect($effect[Ode to Booze]) == 0 && autokol_songs() < autokol_songLimit())
 		{
 			sl_buffbotOde();
 		}
@@ -573,7 +550,7 @@ boolean sl_turn()
 		rusty = $item[none];
 	}
 	item slimed = rusty == $item[none] ? $item[none] : sl_slimeVersions()[rusty];
-	int before = slimed == $item[none] ? 0 : sl_owned(slimed);
+	int before = slimed == $item[none] ? 0 : autokol_heldAnywhere(slimed, true);
 	//a fresh coat (none yet, or wiped): this fight is the low-ML one
 	boolean low = have_effect($effect[Coated in Slime]) == 0;
 	sl_wearGear(rusty, low);
@@ -648,7 +625,7 @@ boolean sl_turn()
 		sl_warn("The adventure in the Slime Tube didn't happen. KoLmafia's reason is in the CLI just above.");
 		return false;
 	}
-	if(slimed != $item[none] && sl_owned(slimed) > before)
+	if(slimed != $item[none] && autokol_heldAnywhere(slimed, true) > before)
 	{
 		sl_info("A slime took your " + rusty + " and gave it back as a " + slimed + ". That uses your tickle: the next "
 			+ "rusty item waits for your tickle in the next instance.");
@@ -660,7 +637,7 @@ boolean sl_turn()
 	}
 	else if(rusty != $item[none])
 	{
-		if(sl_owned(rusty) == 0 && equipped_amount(rusty) == 0)
+		if(autokol_heldAnywhere(rusty, true) == 0 && equipped_amount(rusty) == 0)
 		{
 			set_property("autoslime_converted", "true");	//the tickle's conversion is spent either way
 			sl_warn("A slime took your " + rusty + " but no " + slimed + " came back (the fight wasn't won?). Stopping.");
