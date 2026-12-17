@@ -257,32 +257,7 @@ void sl_mlBuffs()
 	{
 		return;
 	}
-	int songLimit = autokol_songLimit();
-	foreach i, boost in maximize("ml " + cap + " max", 0, 0, true, false)
-	{
-		skill sk = boost.skill;
-		if(sk == $skill[none] || boost.score <= 0 || !have_skill(sk) || numeric_modifier("Monster Level") >= cap)
-		{
-			continue;
-		}
-		if(sk.song)
-		{
-			int songs = autokol_songs();
-			int keep = have_skill($skill[The Ode to Booze]) && have_effect($effect[Ode to Booze]) == 0 ? 1 : 0;
-			if(songs + keep >= songLimit)
-			{
-				continue;
-			}
-		}
-		if(my_mp() < mp_cost(sk))
-		{
-			restore_mp(mp_cost(sk));
-		}
-		if(my_mp() >= mp_cost(sk))
-		{
-			use_skill(1, sk);
-		}
-	}
+	autokol_castBuffs("autoslime", "ml " + cap + " max", 0, true, true, "Monster Level", cap);
 }
 
 
@@ -366,12 +341,6 @@ void sl_status()
 
 // ---------------------------------------------------------------- adventuring
 
-// The Ode to Booze from a buffbot (autokol_common.ash's, without shrugging a song; autoslime_buffbotOde = false turns it off)
-boolean sl_buffbotOde()
-{
-	return sl_setting("buffbotOde", "true").to_boolean() && autokol_buffbotOde("autoslime", 1, false);
-}
-
 // The tube's own food and drink are mediocre (2-3 adventures each), so they're only for their buffs: one slimy
 // sweetbreads for Grimace and one slimy fermented bile bladder for Bilious (+1 slime resistance and +25 ML each,
 // 20 turns), when that buff has run out and there are enough adventures left to use most of it. Better food and
@@ -390,22 +359,9 @@ void sl_slimeBuffs()
 	}
 	if(have_effect($effect[Bilious]) == 0 && item_amount($item[slimy fermented bile bladder]) > 0 && inebriety_limit() > my_inebriety())
 	{
-		//The Ode to Booze if a song slot is free (it's +1 adventure, and lasts for the diet's drinks later)
-		if(have_skill($skill[The Ode to Booze]) && have_effect($effect[Ode to Booze]) == 0 && autokol_songs() < autokol_songLimit())
-		{
-			if(my_mp() < mp_cost($skill[The Ode to Booze]))
-			{
-				restore_mp(mp_cost($skill[The Ode to Booze]));
-			}
-			if(my_mp() >= mp_cost($skill[The Ode to Booze]))
-			{
-				use_skill(1, $skill[The Ode to Booze]);
-			}
-		}
-		else if(!have_skill($skill[The Ode to Booze]) && have_effect($effect[Ode to Booze]) == 0 && autokol_songs() < autokol_songLimit())
-		{
-			sl_buffbotOde();
-		}
+		//The Ode to Booze if a song slot is free (it's +1 adventure, and lasts for the diet's drinks later); a buffbot
+		//without the skill unless autoslime_buffbotOde is false
+		autokol_ode("autoslime", 1, false, sl_setting("buffbotOde", "true").to_boolean());
 		drinksilent(1, $item[slimy fermented bile bladder]);
 	}
 }
