@@ -504,15 +504,10 @@ boolean sl_turn()
 	sl_convertRusty = equipped_amount(rusty) > 0 ? rusty : $item[none];
 	boolean ok = adv1($location[The Slime Tube], -1, sl_convertRusty == $item[none] ? "" : "sl_convertFilter");
 	sl_convertRusty = $item[none];
+	//"Engulfed!" spends no turn and adv1 reports it failed, but it happened
 	boolean engulfed = get_property("lastEncounter") == "Engulfed!";
-	if(have_effect($effect[Beaten Up]) > 0)
+	if(!autokol_advAfter("autoslime", $location[The Slime Tube], ok || engulfed, turnsBefore, ""))
 	{
-		sl_warn("Beaten up in the tube. Stopping.");
-		return false;
-	}
-	if(!ok && !engulfed && my_turncount() == turnsBefore)
-	{
-		sl_warn("The adventure in the Slime Tube didn't happen. KoLmafia's reason is in the CLI just above.");
 		return false;
 	}
 	if(slimed != $item[none] && autokol_heldAnywhere(slimed, true) > before)
