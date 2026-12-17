@@ -588,21 +588,14 @@ boolean sl_turn()
 		return false;
 	}
 	//the slimes' own attacks, with all that ML: stop rather than trade blows with something that can hurt
-	int worst = 0;
-	foreach i, mon in get_monsters($location[The Slime Tube])
-	{
-		if(!mon.boss)
-		{
-			worst = max(worst, expected_damage(mon));
-		}
-	}
-	if(worst * 3 >= my_maxhp() * 0.5)
+	int worst = autokol_worstHit($location[The Slime Tube], false, true);
+	if(autokol_hitsTooHard(worst, 3, 0.5))
 	{
 		sl_warn("At +" + numeric_modifier("Monster Level").to_int() + " ML the slimes can hit for about " + worst + " a round against your "
 			+ my_maxhp() + " max HP. Stopping: lower autoslime_maxML.");
 		return false;
 	}
-	restore_hp(my_maxhp());
+	autokol_recover(1.0, 0, 0, false);	//to full, inside "try" (plan step 20)
 	if(my_hp() <= next + 50)
 	{
 		sl_warn("Couldn't heal enough for the next slime hit (HP " + my_hp() + ", hit about " + next + ").");
