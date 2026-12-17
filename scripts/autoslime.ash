@@ -2,6 +2,7 @@ script "autoslime.ash";
 since r29000;
 // helpers shared with autokol and the other auto scripts (autokol's repo), such as the hoverboard's daily count
 import <autokol/autokol_common.ash>
+import <autokol/autokol_diet.ash>
 
 // autoslime: spends turns in your clan's Slime Tube the way a good clanmate would.
 //   1. Coated in Slime: the tube's debuff hits you at the start of every fight, in the tube or anywhere else, for
@@ -248,7 +249,7 @@ void sl_wearGear(item rusty, boolean low)
 // Accordion Thief songs you can hold at once, and how many you have now
 // Free +ML from buff skills you know (the maximizer finds them; potions and gear are left out), cast while you're
 // under autoslime_maxML. Accordion Thief songs only when one song slot stays free for The Ode to Booze, which
-// autosea diet wants when it drinks.
+// the diet wants when it drinks.
 void sl_mlBuffs()
 {
 	int cap = sl_setting("maxML", "200").to_int();
@@ -429,7 +430,14 @@ string sl_convertFilter(int round, monster enemy, string text)
 	return have_skill($skill[Ambidextrous Funkslinging]) ? "item seal tooth, none" : "item seal tooth";
 }
 
-// out of adventures even after "autosea diet": say what room is left
+// the shared diet (autokol_diet.ash), with Fishy off: the Slime Tube is on land
+void sl_diet()
+{
+	autokol_dietScript = "autoslime";
+	autokol_diet();
+}
+
+// out of adventures even after the diet: say what room is left
 void sl_outOfAdventures()
 {
 	int full = fullness_limit() - my_fullness();
@@ -438,7 +446,7 @@ void sl_outOfAdventures()
 	if(full + drunk + spleen > 0)
 	{
 		sl_info("Out of adventures, with " + full + " fullness, " + drunk + " drunkenness and " + spleen
-			+ " spleen still free, but autosea diet found nothing worth eating or drinking for it.");
+			+ " spleen still free, but the diet found nothing worth eating or drinking for it.");
 	}
 	else
 	{
@@ -586,7 +594,7 @@ void sl_run(int maxTurns)
 	{
 		if(my_adventures() == 0)
 		{
-			cli_execute("autosea diet");	//eat and drink rather than stop (autosea fills the organs for every auto script)
+			sl_diet();	//eat and drink rather than stop (the diet shared by every auto script)
 		}
 		if(my_adventures() == 0)
 		{
