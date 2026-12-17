@@ -35,41 +35,14 @@ import <autokol/autokol_common.ash>
 // ---------------------------------------------------------------- logging and settings
 // Settings are ordinary KoLmafia properties, changed with "set autoslime_<name> = <value>".
 
-void sl_info(string msg)
-{
-	print("[autoslime] " + msg, "blue");
-}
+void sl_info(string msg) { autokol_info("autoslime", msg); }
 
-void sl_warn(string msg)
-{
-	print("[autoslime] " + msg, "red");
-}
+void sl_warn(string msg) { autokol_warn("autoslime", msg); }
 
-string sl_setting(string name, string fallback)
-{
-	string value = get_property("autoslime_" + name);
-	return value == "" ? fallback : value;
-}
+string sl_setting(string name, string fallback) { return autokol_setting("autoslime", name, fallback); }
 
-string[string] sl_savedPrefs;
 
-void sl_overrideProperty(string prop, string value)
-{
-	if(!(sl_savedPrefs contains prop))
-	{
-		sl_savedPrefs[prop] = get_property(prop);
-	}
-	set_property(prop, value);
-}
 
-void sl_restoreProperties()
-{
-	foreach prop, value in sl_savedPrefs
-	{
-		set_property(prop, value);
-	}
-	clear(sl_savedPrefs);
-}
 
 int sl_owned(item it)
 {
@@ -754,8 +727,8 @@ void main(string... args)
 	int turns = words[0] == "" ? -1 : words[0].to_int();
 	try
 	{
-		sl_overrideProperty("choiceAdventure326", "0");	//Mother Slime: stop, never fight her
-		sl_overrideProperty("choiceAdventure337", "1");	//Engulfed!: tickle the uvula, never squeeze
+		autokol_override("choiceAdventure326", "0");	//Mother Slime: stop, never fight her
+		autokol_override("choiceAdventure337", "1");	//Engulfed!: tickle the uvula, never squeeze
 		sl_run(turns);
 		//it hits in every fight, anywhere, and grows as it runs down: wipe it if you've turns left to fight with today.
 		//With none left it stays for the next autoslime, which carries on the cycle and wipes only when it must.
@@ -766,6 +739,6 @@ void main(string... args)
 	}
 	finally
 	{
-		sl_restoreProperties();
+		autokol_restoreOverrides();
 	}
 }
