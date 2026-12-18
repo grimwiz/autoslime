@@ -402,12 +402,11 @@ void sl_outOfAdventures()
 	int spleen = spleen_limit() - my_spleen_use();
 	if(full + drunk + spleen > 0)
 	{
-		sl_info("Out of adventures, with " + full + " fullness, " + drunk + " drunkenness and " + spleen
-			+ " spleen still free, but the diet found nothing worth eating or drinking for it.");
+		sl_info(full + " fullness, " + drunk + " drunkenness and " + spleen + " spleen are still free.");
 	}
 	else
 	{
-		sl_info("Out of adventures, and your stomach, liver and spleen are full.");
+		sl_info("Your stomach, liver and spleen are full.");
 	}
 }
 
@@ -485,9 +484,9 @@ boolean sl_turn()
 		return false;
 	}
 	//the slimes' own attacks, with all that ML: stop rather than trade blows with something that can hurt
-	int worst = autokol_worstHit($location[The Slime Tube], false, true);
-	if(autokol_hitsTooHard(worst, 3, 0.5))
+	if(autokol_tooDangerous($location[The Slime Tube], $monster[none], 3, 0.5, false, true))
 	{
+		int worst = autokol_dangerHit;
 		sl_warn("At +" + numeric_modifier("Monster Level").to_int() + " ML the slimes do about " + worst + " a round on average (hit times the chance it lands) against your "
 			+ my_maxhp() + " max HP. Stopping: lower autoslime_maxML.");
 		return false;
@@ -538,38 +537,10 @@ boolean sl_turn()
 	return true;
 }
 
+// the turn loop shared by the clan scripts (autokol_turnLoop); out of adventures, sl_outOfAdventures says what's free
 void sl_run(int maxTurns)
 {
-	int start = my_turncount();
-	int stuck = 0;
-	while(maxTurns < 0 || my_turncount() - start < maxTurns)
-	{
-		if(autokol_overdrunk("autoslime"))
-		{
-			break;
-		}
-		if(my_adventures() == 0)
-		{
-			sl_diet();	//eat and drink rather than stop (the diet shared by every auto script)
-		}
-		if(my_adventures() == 0)
-		{
-			sl_outOfAdventures();
-			break;
-		}
-		int before = my_turncount();
-		if(!sl_turn())
-		{
-			break;
-		}
-		stuck = my_turncount() == before ? stuck + 1 : 0;
-		if(stuck >= 3)
-		{
-			sl_warn("Three steps in a row spent no turn. Stopping so it doesn't spin.");
-			break;
-		}
-	}
-	sl_info("Spent " + (my_turncount() - start) + " turns.");
+	autokol_turnLoop("autoslime", maxTurns, 0, "sl_turn", "sl_diet", "sl_outOfAdventures");
 }
 
 void main(string... args)
