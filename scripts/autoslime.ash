@@ -488,7 +488,7 @@ boolean sl_turn()
 	int worst = autokol_worstHit($location[The Slime Tube], false, true);
 	if(autokol_hitsTooHard(worst, 3, 0.5))
 	{
-		sl_warn("At +" + numeric_modifier("Monster Level").to_int() + " ML the slimes can hit for about " + worst + " a round against your "
+		sl_warn("At +" + numeric_modifier("Monster Level").to_int() + " ML the slimes do about " + worst + " a round on average (hit times the chance it lands) against your "
 			+ my_maxhp() + " max HP. Stopping: lower autoslime_maxML.");
 		return false;
 	}
