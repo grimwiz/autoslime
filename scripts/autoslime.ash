@@ -3,6 +3,7 @@ since r29000;
 // helpers shared with autokol and the other auto scripts (autokol's repo), such as the hoverboard's daily count
 import <autokol/autokol_common.ash>
 import <autokol/autokol_diet.ash>
+import <autokol/autokol_upgrade.ash>
 
 // autoslime: spends turns in your clan's Slime Tube the way a good clanmate would.
 //   1. Coated in Slime: the tube's debuff hits you at the start of every fight, in the tube or anywhere else, for
@@ -229,12 +230,19 @@ item sl_rustyToConvert()
 // a Seal Clubber's legendary club, and Furious Wallop fell from about 370 damage to 100. "effective" keeps to a
 // weapon your class hits with (melee for Muscle, ranged for Moxie), and the damage term picks the strong one.
 // low: the fight on a fresh coat, with +ML only up to autoslime_lowML.
+// Since 2026-12-21 these are hints for autokol's gear value (autokol_wearFor): slime resistance stays the tube's own rule
+// (Coated in Slime takes a share of HP every fight, which the fight model doesn't know), ML a need within the balance
+// cap, and damage and survival priced by the fight model (user: "remove the 11-ish specific tunings").
+string sl_gearSpec(boolean low)
+{
+	string damage = my_primestat() == $stat[Mysticality] ? "" : ", effective";
+	string cap = low ? sl_setting("lowML", "100") : sl_setting("maxML", "200");
+	return sl_setting("maximize", "rule 100 slime resistance, 1 ml " + cap + "max" + damage);
+}
+
 void sl_wearGear(item rusty, boolean low)
 {
-	string damage = my_primestat() == $stat[Mysticality] ? "1 spell damage" : "1 weapon damage, +effective";
-	string cap = low ? sl_setting("lowML", "100") : sl_setting("maxML", "200");
-	string spec = sl_setting("maximize", "100 slime resistance, 5 ml " + cap + " max, " + damage
-		+ ", 0.3 mainstat, 0.1 hp");
+	string spec = sl_gearSpec(low);
 	if(rusty != $item[none])
 	{
 		if(item_amount(rusty) == 0 && closet_amount(rusty) > 0)
@@ -243,7 +251,7 @@ void sl_wearGear(item rusty, boolean low)
 		}
 		spec += ", +equip " + rusty;
 	}
-	maximize(autokol_hoverboardGear(spec), false);
+	autokol_wearFor("autoslime", $location[The Slime Tube], $monster[none], autokol_hoverboardGear(spec));
 }
 
 // Accordion Thief songs you can hold at once, and how many you have now
@@ -377,12 +385,12 @@ string sl_convertFilter(int round, monster enemy, string text)
 {
 	if(sl_convertRusty == $item[none] || equipped_amount(sl_convertRusty) == 0 || text.contains_text("massive loogie"))
 	{
-		return "";
+		return autokol_spellFilter(round, enemy, text);
 	}
 	item tooth = autokol_stallItem();
 	if(round >= sl_setting("convertRounds", "15").to_int() || my_hp() < my_maxhp() / 3 || tooth == $item[none])
 	{
-		return "";
+		return autokol_spellFilter(round, enemy, text);
 	}
 	return "item " + tooth + (have_skill($skill[Ambidextrous Funkslinging]) ? ", none" : "");
 }
@@ -483,6 +491,9 @@ boolean sl_turn()
 		sl_warn("You're Beaten Up (" + have_effect($effect[Beaten Up]) + " turns) and KoLmafia couldn't remove it. Remove it, or spend those turns without fighting, then run autoslime again.");
 		return false;
 	}
+	//too dangerous means stuck: autokol's stat potions (user, 2026-12-20: "enable the 'best six' plan", for "an 'oh dear,
+	//we're not making progress' state"), then the check below again
+	if(autokol_tooDangerous($location[The Slime Tube], $monster[none], 3, 0.5, false, true)) autokol_statBuffs("autoslime");
 	//the slimes' own attacks, with all that ML: stop rather than trade blows with something that can hurt
 	if(autokol_tooDangerous($location[The Slime Tube], $monster[none], 3, 0.5, false, true))
 	{
@@ -501,7 +512,7 @@ boolean sl_turn()
 	int turnsBefore = my_turncount();
 	autokol_hoverboardCount();
 	sl_convertRusty = equipped_amount(rusty) > 0 ? rusty : $item[none];
-	boolean ok = adv1($location[The Slime Tube], -1, sl_convertRusty == $item[none] ? "" : "sl_convertFilter");
+	boolean ok = adv1($location[The Slime Tube], -1, sl_convertRusty == $item[none] ? "autokol_spellFilter" : "sl_convertFilter");
 	sl_convertRusty = $item[none];
 	//"Engulfed!" spends no turn and adv1 reports it failed, but it happened
 	boolean engulfed = get_property("lastEncounter") == "Engulfed!";
@@ -545,6 +556,7 @@ void sl_run(int maxTurns)
 
 void main(string... args)
 {
+	autokol_spellFilterOn = true;	//its fights use autokol_spellFilter, so the danger check counts that spell's rounds
 	string joined = "";
 	foreach i, a in args
 	{
@@ -571,7 +583,12 @@ void main(string... args)
 	{
 		autokol_override("choiceAdventure326", "0");	//Mother Slime: stop, never fight her
 		autokol_override("choiceAdventure337", "1");	//Engulfed!: tickle the uvula, never squeeze
+		//autokol's upgrade check (autokol_upgradeFor: its budget and rules), scoring gear by what autoslime wears (user,
+		//2026-12-20: "The regular upgrade loop should be part of the shared functions")
+		autokol_upgradeFor(sl_gearSpec(false), "");
+		autokol_logStats("autoslime", "start");
 		sl_run(turns);
+		autokol_logStats("autoslime", "stop");
 		//it hits in every fight, anywhere, and grows as it runs down: wipe it if you've turns left to fight with today.
 		//With none left it stays for the next autoslime, which carries on the cycle and wipes only when it must.
 		if(have_effect($effect[Coated in Slime]) > 0 && my_adventures() > 0 && sl_setting("wipeAtEnd", "true").to_boolean())
