@@ -41,7 +41,8 @@ The table is from twistedmage's relay_slime.ash and matches the hits seen on 202
   weighs damage (weapon damage and an effective weapon for your class, or spell damage for Mysticality classes), so
   +ML gear like rave whistles doesn't replace your weapon. It
   stops if the slimes could hit for more than about a sixth of your HP a round. Max HP hardly matters, since the
-  slime hits are a share of it. (`set autoslime_maximize = ...` replaces the whole maximizer string.)
+  slime hits are a share of it. (Terms in `autoslime_maximize` are added to
+  these, each priced and capped; they don't replace them.)
 - Casts your +ML buff skills (Ur-Kel's Aria of Annoyance and the like, whatever the maximizer finds) up to the same
   cap. Songs only while a song slot stays free for The Ode to Booze.
 - Keeps Grimace and Bilious up (+1 slime resistance, +25 ML, 20 turns each) with one slimy sweetbreads and one slimy

@@ -237,7 +237,16 @@ string sl_gearSpec(boolean low)
 {
 	string damage = my_primestat() == $stat[Mysticality] ? "" : ", effective";
 	string cap = low ? sl_setting("lowML", "100") : sl_setting("maxML", "200");
-	return sl_setting("maximize", "rule 100 slime resistance, 1 ml " + cap + "max" + damage);
+	//slime resistance as its own rule, and monster level up to the cap as a priced, capped gain (autokol_needGain): ML at
+	//the cap is worth a turn, each point its share. Your own autoslime_maximize is added to them, not put in their place,
+	//and priced the same way (autokol_pricedHints), so an old setting gets what was worked out since.
+	//HELD BACK: ML was the bare need "1 ml <cap>max", a priority with no price. autokol's gear value scales a
+	//statement's only need up to the whole rest of its score: on 2026-12-29 autosea's "-25combat" came out at up to
+	//-14,930 a point and cost autogrim its HP and 240,000 Meat (user, 2026-12-15: "prioritising one thing will make
+	//compramises that break the goal in different ways").
+	string own = sl_setting("maximize", "");
+	string ml = autokol_needGain("ml", autokol_turnValue(my_meat()) / max(1.0, cap.to_float()), cap.to_float());
+	return "rule 100 slime resistance" + (ml == "" ? "" : ", " + ml) + damage + (own == "" ? "" : ", " + own);
 }
 
 void sl_wearGear(item rusty, boolean low)
@@ -585,7 +594,7 @@ void main(string... args)
 		autokol_override("choiceAdventure337", "1");	//Engulfed!: tickle the uvula, never squeeze
 		//autokol's upgrade check (autokol_upgradeFor: its budget and rules), scoring gear by what autoslime wears (user,
 		//2026-12-20: "The regular upgrade loop should be part of the shared functions")
-		autokol_upgradeFor(sl_gearSpec(false), "");
+		autokol_upgradeFor(autokol_pricedHints($location[The Slime Tube], sl_gearSpec(false)), "");
 		autokol_logStats("autoslime", "start");
 		sl_run(turns);
 		autokol_logStats("autoslime", "stop");
